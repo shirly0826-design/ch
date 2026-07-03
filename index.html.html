@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CEO財報說明生成器</title>
+
+<style>
+/* ============================================================
+   說明：本檔案「完全離線」運作，因此不透過 CDN 載入 Bootstrap 5，
+   而是以自訂 CSS 重現 Bootstrap 5 的視覺語言（間距系統、圓角卡片、
+   按鈕樣式、格線系統），確保離線打開此檔案時樣式仍能正常顯示。
+   若你的環境允許連網，可自行把 <head> 換成官方 Bootstrap CDN 連結。
+   ============================================================ */
+
+:root{
+  --bg:#f7f7f8;
+  --surface:#ffffff;
+  --border:#e5e5e8;
+  --text:#1f1f23;
+  --muted:#6b6b74;
+  --accent:#2563eb;
+  --accent-hover:#1d4ed8;
+  --accent-soft:#eef2ff;
+  --danger:#dc2626;
+  --danger-soft:#fef2f2;
+  --success:#16a34a;
+  --success-soft:#f0fdf4;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(0,0,0,.04), 0 1px 8px rgba(0,0,0,.04);
+}
+
+*{box-sizing:border-box;}
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+  line-height:1.6;
+}
+
+/* ---------- 基本版面（模擬 Bootstrap container/row/col） ---------- */
+.container{
+  max-width:900px;
+  margin:0 auto;
+  padding:0 16px;
+}
+.row{display:flex; flex-wrap:wrap; margin:0 -8px;}
+.col{flex:1; padding:0 8px; min-width:0;}
+@media (max-width:640px){
+  .row{flex-direction:column;}
+}
+
+/* ---------- 頂部標題列 ---------- */
+header.app-header{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:18px 0;
+}
+header.app-header h1{
+  font-size:1.25rem;
+  font-weight:700;
+  margin:0;
+}
+header.app-header p{
+  margin:2px 0 0;
+  font-size:.85rem;
+  color:var(--muted);
+}
+
+main{padding:24px 0 60px;}
+
+/* ---------- 卡片（模擬 Bootstrap card） ---------- */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  margin-bottom:20px;
+  overflow:hidden;
+}
+.card-header{
+  padding:14px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.step-badge{
+  width:26px;height:26px;
+  border-radius:50%;
+  background:var(--accent);
+  color:#fff;
+  font-size:.8rem;
+  font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.card-header h2{
+  font-size:1rem;
+  font-weight:700;
+  margin:0;
+}
+.card-body{padding:18px 20px;}
+.card-body p.hint{
+  color:var(--muted);
+  font-size:.82rem;
+  margin:0 0 12px;
+}
+
+/* ---------- 表單元件 ---------- */
+.form-control{
+  width:100%;
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:9px 12px;
+  font-size:.9rem;
+  font-family:inherit;
+  background:#fff;
+  color:var(--text);
+}
+.form-control:focus{
+  outline:none;
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px var(--accent-soft);
+}
+textarea.form-control{resize:vertical; font-family:"Menlo","Consolas",monospace; font-size:.82rem;}
+label.form-label{
+  display:block;
+  font-size:.82rem;
+  font-weight:600;
+  margin-bottom:6px;
+  color:var(--text);
+}
+select.form-control{cursor:pointer;}
+
+/* ---------- 上傳區 ---------- */
+.upload-zone{
+  border:1.5px dashed var(--border);
+  border-radius:var(--radius);
+  padding:28px 16px;
+  text-align:center;
+  cursor:pointer;
+  transition:.15s;
+  background:#fafafa;
+}
+.upload-zone:hover{border-color:var(--accent); background:var(--accent-soft);}
+.upload-zone.dragover{border-color:var(--accent); background:var(--accent-soft);}
+.upload-zone .icon{font-size:1.8rem; margin-bottom:6px;}
+.upload-zone .main-text{font-size:.9rem; font-weight:600;}
+.upload-zone .sub-text{font-size:.78rem; color:var(--muted); margin-top:2px;}
+#fileInput{display:none;}
+
+/* ---------- 按鈕 ---------- */
+.btn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  border:1px solid transparent;
+  border-radius:8px;
+  padding:9px 16px;
+  font-size:.85rem;
+  font-weight:600;
+  cursor:pointer;
+  transition:.15s;
+  font-family:inherit;
+}
+.btn:disabled{opacity:.45; cursor:not-allowed;}
+.btn-primary{background:var(--accent); color:#fff;}
+.btn-primary:hover:not(:disabled){background:var(--accent-hover);}
+.btn-outline{background:#fff; border-color:var(--border); color:var(--text);}
+.btn-outline:hover:not(:disabled){border-color:var(--accent); color:var(--accent);}
+.btn-sm{padding:6px 12px; font-size:.78rem;}
+.btn-group{display:flex; gap:8px; flex-wrap:wrap;}
+
+/* ---------- 摺疊區塊 ---------- */
+.collapse-toggle{
+  cursor:pointer;
+  font-size:.82rem;
+  color:var(--accent);
+  font-weight:600;
+  user-select:none;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+.collapse-body{display:none; margin-top:10px;}
+.collapse-body.open{display:block;}
+
+/* ---------- 提示 / 徽章 ---------- */
+.alert{
+  border-radius:8px;
+  padding:10px 14px;
+  font-size:.82rem;
+  margin-top:12px;
+  display:flex;
+  gap:8px;
+  align-items:flex-start;
+}
+.alert-info{background:var(--accent-soft); color:#1e3a8a;}
+.alert-danger{background:var(--danger-soft); color:var(--danger);}
+.alert-success{background:var(--success-soft); color:#166534;}
+.badge{
+  display:inline-block;
+  font-size:.72rem;
+  font-weight:700;
+  padding:2px 8px;
+  border-radius:999px;
+  background:var(--accent-soft);
+  color:var(--accent);
+}
+
+/* ---------- 結果編輯區 ---------- */
+#resultEditor{
+  min-height:260px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:16px;
+  font-size:.9rem;
+  background:#fff;
+  white-space:pre-wrap;
+}
+#resultEditor:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);}
+#resultEditor:empty::before{
+  content:attr(data-placeholder);
+  color:var(--muted);
+}
+
+/* ---------- Loading spinner ---------- */
+.spinner{
+  width:14px;height:14px;
+  border:2px solid rgba(255,255,255,.5);
+  border-top-color:#fff;
+  border-radius:50%;
+  animation:spin .7s linear infinite;
+}
+.spinner.dark{border:2px solid rgba(37,99,235,.25); border-top-color:var(--accent);}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ---------- Toast ---------- */
+#toast{
+  position:fixed;
+  bottom:24px;
+  left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:#1f1f23;
+  color:#fff;
+  padding:10px 18px;
+  border-radius:8px;
+  font-size:.82rem;
+  opacity:0;
+  pointer-events:none;
+  transition:.25s;
+  z-index:999;
+}
+#toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+footer.app-footer{
+  text-align:center;
+  font-size:.75rem;
+  color:var(--muted);
+  padding:20px 0 40px;
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="container">
+    <h1>CEO財報說明生成器</h1>
+    <p>上傳完整版財報說明 → 套用固定規則 → 產生CEO簡報版草稿（完全離線運作，AI分析步驟需連網）</p>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+
+    <!-- ========== STEP 1：上傳 Word 檔 ========== -->
+    <div class="card">
+      <div class="card-header">
+        <div class="step-badge">1</div>
+        <h2>上傳完整版財報說明（.docx）</h2>
+      </div>
+      <div class="card-body">
+        <p class="hint">系統會在瀏覽器內直接解析 Word 檔文字，不會上傳到任何伺服器。</p>
+
+        <div class="upload-zone" id="uploadZone">
+          <div class="icon">📄</div>
+          <div class="main-text">點擊選擇檔案，或將 .docx 檔拖曳至此</div>
+          <div class="sub-text">僅支援 .docx 格式</div>
+        </div>
+        <input type="file" id="fileInput" accept=".docx">
+
+        <div id="uploadStatus"></div>
+
+        <div id="extractedWrap" style="display:none; margin-top:16px;">
+          <label class="form-label">解析出的原始文字（可手動修正後再使用）</label>
+          <textarea class="form-control" id="extractedText" rows="10"></textarea>
+
+          <div style="margin-top:10px;">
+            <label class="form-label">分析範圍</label>
+            <select class="form-control" id="scopeSelect" style="max-width:280px;"></select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== STEP 2：固定 Prompt 預覽 ========== -->
+    <div class="card" id="promptCard" style="display:none;">
+      <div class="card-header">
+        <div class="step-badge">2</div>
+        <h2>固定 Prompt（已套用你的取捨規則）</h2>
+      </div>
+      <div class="card-body">
+        <p class="hint">
+          Prompt 已內建：依你實際CEO版統計出的基準（集團3欄、怡業5欄、其餘子公司2~3欄，全篇約800~1200字，
+          從不使用「成本」「營業淨利」欄）、數字紀律（禁止捏造，查無數字須標「需確認」）、
+          兩岸三地準則差異提醒、去除空泛結語與內部究責內容等規則。
+        </p>
+        <div class="collapse-toggle" id="promptToggle">▸ 展開查看完整 Prompt 內容</div>
+        <div class="collapse-body" id="promptBody">
+          <textarea class="form-control" id="promptText" rows="16" readonly></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== STEP 3：產生分析 ========== -->
+    <div class="card" id="actionCard" style="display:none;">
+      <div class="card-header">
+        <div class="step-badge">3</div>
+        <h2>產生 CEO 版草稿</h2>
+      </div>
+      <div class="card-body">
+        <p class="hint">
+          本檔案下載後為獨立離線檔案，主要動線請使用「複製完整 Prompt」，貼到任何一個 Claude 對話視窗即可產生結果。
+        </p>
+        <div class="btn-group">
+          <button class="btn btn-outline" id="copyPromptBtn">📋 複製完整 Prompt（離線／下載後主要用法）</button>
+          <button class="btn btn-primary" id="callApiBtn">
+            <span id="callApiIcon">🤖</span> 直接呼叫 Claude 分析
+          </button>
+        </div>
+        <div class="alert alert-info" style="margin-top:10px;">
+          「直接呼叫 Claude」只有在此檔案仍顯示於 Claude.ai 對話框內的預覽畫面時才可能成功；
+          下載後用瀏覽器開啟本機檔案，基於瀏覽器安全機制（CORS），此按鈕必定會失敗，這與是否連網無關。
+          下載後請一律使用「複製完整 Prompt」。
+        </div>
+        <div id="apiStatus"></div>
+      </div>
+    </div>
+
+    <!-- ========== STEP 4：結果編輯 / 匯出 ========== -->
+    <div class="card" id="resultCard" style="display:none;">
+      <div class="card-header">
+        <div class="step-badge">4</div>
+        <h2>CEO 版草稿（可直接編輯）</h2>
+      </div>
+      <div class="card-body">
+        <p class="hint">
+          若「若貼上 Claude 網頁版的回覆」也可以：直接點進下方框內貼上（Ctrl+V）即可編輯與匯出。
+          產出仍需人工複核數字與科目，並自行刪減不需要的欄位。
+        </p>
+        <div id="resultEditor" contenteditable="true" data-placeholder="AI產生的結果會顯示在這裡，也可以直接貼上內容……"></div>
+        <div class="btn-group" style="margin-top:14px;">
+          <button class="btn btn-outline btn-sm" id="copyResultBtn">📋 一鍵複製</button>
+          <button class="btn btn-outline btn-sm" id="downloadWordBtn">⬇️ 下載 Word</button>
+          <button class="btn btn-outline btn-sm" id="clearResultBtn">🗑️ 清空重寫</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="app-footer">CEO財報說明生成器 · 單一 HTML 檔案 · 離線運作</footer>
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   全域狀態
+   ============================================================ */
+let extractedSections = {};   // 依「一、二、三…」切出的各公司段落 { "合併": "文字...", "怡業": "文字..." }
+let fullExtractedText = "";   // 完整解析出的原始文字
+
+/* ============================================================
+   工具函式：Toast 提示
+   ============================================================ */
+function showToast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=> el.classList.remove('show'), 2200);
+}
+
+/* ============================================================
+   Part A：純 JS 解析 .docx（不依賴任何外部函式庫，完全離線）
+   原理：.docx 本質上是一個 ZIP 壓縮檔，內含 word/document.xml。
+   步驟：找 ZIP 中央目錄 → 定位 document.xml → 用瀏覽器原生
+   DecompressionStream 解壓縮 → 用 DOMParser 解析 XML 抽出文字。
+   ============================================================ */
+async function extractTextFromDocx(file){
+  const buffer = await file.arrayBuffer();
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const decoder = new TextDecoder('utf-8');
+
+  // 1. 從檔案尾端往前找 ZIP 的「End Of Central Directory」標記 (PK\x05\x06)
+  let eocdOffset = -1;
+  for (let i = bytes.length - 22; i >= 0; i--){
+    if (view.getUint32(i, true) === 0x06054b50){ eocdOffset = i; break; }
+  }
+  if (eocdOffset === -1){
+    throw new Error('無法辨識此檔案的 ZIP 結構，請確認上傳的是有效的 .docx 檔');
+  }
+
+  const totalEntries = view.getUint16(eocdOffset + 10, true);
+  let offset = view.getUint32(eocdOffset + 16, true); // 中央目錄起始位置
+
+  // 2. 走訪中央目錄，找出 word/document.xml 這個項目
+  let targetLocalOffset = -1, targetMethod = -1, targetCompSize = -1;
+  for (let n = 0; n < totalEntries; n++){
+    const sig = view.getUint32(offset, true);
+    if (sig !== 0x02014b50) break; // 不是中央目錄項目簽章，提前結束
+    const method = view.getUint16(offset + 10, true);
+    const compSize = view.getUint32(offset + 20, true);
+    const nameLen = view.getUint16(offset + 28, true);
+    const extraLen = view.getUint16(offset + 30, true);
+    const commentLen = view.getUint16(offset + 32, true);
+    const localOffset = view.getUint32(offset + 42, true);
+    const name = decoder.decode(bytes.slice(offset + 46, offset + 46 + nameLen));
+
+    if (name === 'word/document.xml'){
+      targetLocalOffset = localOffset;
+      targetMethod = method;
+      targetCompSize = compSize;
+    }
+    offset += 46 + nameLen + extraLen + commentLen;
+  }
+
+  if (targetLocalOffset === -1){
+    throw new Error('在檔案中找不到 word/document.xml，這可能不是標準的 .docx 檔');
+  }
+
+  // 3. 讀取本地檔頭，定位實際壓縮資料的起始位置
+  const lNameLen = view.getUint16(targetLocalOffset + 26, true);
+  const lExtraLen = view.getUint16(targetLocalOffset + 28, true);
+  const dataStart = targetLocalOffset + 30 + lNameLen + lExtraLen;
+  const compData = bytes.slice(dataStart, dataStart + targetCompSize);
+
+  // 4. 解壓縮（method 0 = 未壓縮／method 8 = deflate）
+  let xmlBytes;
+  if (targetMethod === 0){
+    xmlBytes = compData;
+  } else if (targetMethod === 8){
+    const stream = new Blob([compData]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    xmlBytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  } else {
+    throw new Error('不支援的壓縮方式 (method=' + targetMethod + ')，請改用 Word 另存新檔後再試');
+  }
+
+  const xmlText = decoder.decode(xmlBytes);
+
+  // 5. 解析 XML，依段落 (<w:p>) 抽取純文字 (<w:t>)
+  const xmlDoc = new DOMParser().parseFromString(xmlText, 'application/xml');
+  const paragraphs = xmlDoc.getElementsByTagName('w:p');
+  const lines = [];
+  for (const p of paragraphs){
+    const texts = p.getElementsByTagName('w:t');
+    let line = '';
+    for (const t of texts) line += t.textContent;
+    lines.push(line);
+  }
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/* ============================================================
+   Part B：依「一、二、三、四、五」中文數字編號切分各公司段落
+   ============================================================ */
+function splitIntoSections(text){
+  const headingRegex = /^[一二三四五六七八九十]+、\s*(.+?)[:：]?\s*$/;
+  const lines = text.split('\n');
+  const sections = {};
+  let currentName = null;
+  let currentLines = [];
+
+  for (const line of lines){
+    const m = line.trim().match(headingRegex);
+    if (m){
+      if (currentName){ sections[currentName] = currentLines.join('\n').trim(); }
+      currentName = m[1].trim();
+      currentLines = [];
+    } else {
+      currentLines.push(line);
+    }
+  }
+  if (currentName){ sections[currentName] = currentLines.join('\n').trim(); }
+  return sections;
+}
+
+/* ============================================================
+   Part C：固定 Prompt 模板（依據對「說明-彙總.docx」與
+   「202605財報說明V1.docx」兩份文件比對出的取捨規則撰寫）
+   ============================================================ */
+function buildPrompt(scopeLabel, sourceText){
+  return (
+`你是COMART怡業財務主管的助理，任務是把「完整版財報說明」改寫成「CEO簡報版」草稿。
+
+【分析範圍】
+本次僅分析：${scopeLabel}
+
+【輸出格式規則－依實際CEO版統計出的基準，務必遵守】
+1. 全程使用繁體中文，會計專業名詞維持中文（如毛利率、營業淨利），不強制使用英文縮寫。
+2. 不要每家公司都湊滿固定欄位；依公司在集團中的重要性與本月是否有異常，決定要寫哪些欄位。實務基準如下：
+   - 集團（合併）：只需 營收／風險／建議 三欄，約100~150字。
+   - 怡業（總部主體，權重最高）：可有 營收／毛利／費用／風險／建議 五欄，約300~400字，是全篇最長的一段。
+   - 其餘子公司（規模較小或非核心單位，如恒群、越南COMART、越南PERIPOWER等）：只在有異常或值得注意的支出/風險時才寫該欄，通常只需2~3欄，總計約100~200字；沒有異常或不重要的欄位直接省略，不要為了湊齊欄位硬寫。
+   - 「成本」「營業淨利」兩欄原則上不需要出現：這兩項數字通常已呈現在附表中，除非有非常特殊的異常原因需要特別提醒，否則不要寫這兩欄。
+3. 每個欄位以「**欄位名稱：**」開頭，內容是1句話（最多不超過2個子句，用「；」連接），把多筆相關數字融合成一句流暢的敘述，不要條列每一筆金額。
+4. 全份報告總篇幅（不含公司名稱與表頭）應落在800~1200字左右；如果寫出來的內容篇幅接近或超過原始內容，代表濃縮得不夠，請重新精簡到符合上述基準。
+5. 只保留「累計」數字；只有在單月數字本身就是重點（例如單月劇烈變動、單月才有的異常事件）時，才額外提單月數字，不要月度與累計兩組並列陳述。
+6. 例外或異常事項要獨立成句點出，不要埋在敘述句中；不確定之處直接在該句尾用「（需確認）」三個字標示，不要展開解釋為什麼不確定。
+7. 「建議」欄只寫制度性、策略性的行動方案，不要寫內部究責、獎懲或人事處分等內容。
+8. 用詞正向可執行（例如「強化本業獲利能力」），避免消極防禦語氣（例如「降低依賴」）。
+9. 重大負面事件用一句話點出方向即可，不要展開長篇數字推演，也不要使用「破產」等極端字眼。
+
+【數字紀律－絕對規則，不可違反】
+- 禁止捏造或臆測任何數字。所有數字都必須直接來自下方提供的原始內容。
+- 若某欄位在原始內容中找不到對應數字或說明，請標註「需確認」，不要留白也不要編造。
+- 涉及究責或追蹤性質的異常金額（例如重工損失、客訴補貨費用）要保留精確金額，不要四捨五入。
+- 若內容涉及台灣、中國（東莞／恒群）、越南三地，適用會計準則不同（台灣IFRS、中國CAS、越南VAS），
+  如原文出現跨地區處理差異，請明確標示。
+
+【禁止事項】
+- 不要用「根據以上分析，建議您……」這類空泛結語；若無具體建議就不要寫結語。
+- 不要用「這是個很好的問題」之類的開場白或讚美句。
+- 不要加入原始內容沒有的產業知識、稅務判斷或外部基準值（例如同業利潤標準）。
+  這類補充由財務主管本人手動加入，你只需在該處標註「（可能需補充產業/稅務背景知識）」。
+- 不要在正文之後另外附加「待確認事項彙總」「不確定清單」之類的總結區塊；所有不確定之處一律用「（需確認）」標示在該句子內即可，不要抽出來另外整理成清單。
+- 不要在標題前加一段完整的「適用準則提醒」說明段落；若涉及跨地區準則差異（台灣IFRS／中國CAS／越南VAS），只在該公司段落內用不超過半句話帶到即可（例如公司名稱後方加註「（東莞，CAS）」），不要另立一段落解釋。
+- 整份輸出的總篇幅，應該明顯短於我提供的原始內容，而不是換句話說後長度差不多；如果你發現輸出篇幅接近原文，代表濃縮得不夠，請重新精簡。
+
+以下是原始的完整版財報說明內容，請依照上述規則改寫：
+---
+${sourceText}
+---`
+  );
+}
+
+/* ============================================================
+   Part D：呼叫 Anthropic API（僅在連網環境下可用）
+   ============================================================ */
+async function callClaude(promptText){
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 1000, // 環境固定額度；若分析「全部公司」內容過長可能被截斷，建議改用單一公司範圍或改用「複製Prompt」方式
+      messages: [{ role: "user", content: promptText }]
+    })
+  });
+  if (!response.ok){
+    throw new Error('API 呼叫失敗（狀態碼 ' + response.status + '）');
+  }
+  const data = await response.json();
+  const textBlocks = (data.content || []).filter(b => b.type === 'text').map(b => b.text);
+  return textBlocks.join('\n');
+}
+
+/* ============================================================
+   事件綁定
+   ============================================================ */
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const uploadStatus = document.getElementById('uploadStatus');
+const extractedWrap = document.getElementById('extractedWrap');
+const extractedText = document.getElementById('extractedText');
+const scopeSelect = document.getElementById('scopeSelect');
+const promptCard = document.getElementById('promptCard');
+const actionCard = document.getElementById('actionCard');
+const promptTextArea = document.getElementById('promptText');
+const resultCard = document.getElementById('resultCard');
+const resultEditor = document.getElementById('resultEditor');
+const apiStatus = document.getElementById('apiStatus');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+
+async function handleFile(file){
+  if (!file.name.toLowerCase().endsWith('.docx')){
+    uploadStatus.innerHTML = '<div class="alert alert-danger">僅支援 .docx 檔，請確認檔案格式。</div>';
+    return;
+  }
+  uploadStatus.innerHTML = '<div class="alert alert-info"><span class="spinner dark"></span> 解析中：' + file.name + '</div>';
+
+  try{
+    const text = await extractTextFromDocx(file);
+    if (!text){
+      uploadStatus.innerHTML = '<div class="alert alert-danger">解析完成，但沒有讀到任何文字內容，請確認檔案內容。</div>';
+      return;
+    }
+    fullExtractedText = text;
+    extractedSections = splitIntoSections(text);
+
+    extractedText.value = text;
+    extractedWrap.style.display = 'block';
+    uploadStatus.innerHTML = '<div class="alert alert-success">解析成功：' + file.name + '（共 ' + text.length + ' 字）</div>';
+
+    // 建立分析範圍下拉選單：全部 + 各公司段落
+    scopeSelect.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = '__ALL__';
+    allOpt.textContent = '全部公司（內容較長，建議改用「複製Prompt」方式）';
+    scopeSelect.appendChild(allOpt);
+
+    Object.keys(extractedSections).forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      scopeSelect.appendChild(opt);
+    });
+
+    if (Object.keys(extractedSections).length === 0){
+      uploadStatus.innerHTML += '<div class="alert alert-info">未偵測到「一、二、三…」的公司段落標題，將以整份文件作為分析範圍。</div>';
+    }
+
+    refreshPrompt();
+    promptCard.style.display = 'block';
+    actionCard.style.display = 'block';
+    resultCard.style.display = 'block';
+  } catch(err){
+    uploadStatus.innerHTML = '<div class="alert alert-danger">解析失敗：' + err.message + '</div>';
+  }
+}
+
+function currentScopeText(){
+  const scope = scopeSelect.value;
+  if (scope === '__ALL__' || !scope) return { label: '全部公司', text: extractedText.value };
+  return { label: scope, text: extractedSections[scope] || extractedText.value };
+}
+
+function refreshPrompt(){
+  const { label, text } = currentScopeText();
+  promptTextArea.value = buildPrompt(label, text);
+}
+scopeSelect.addEventListener('change', refreshPrompt);
+extractedText.addEventListener('input', () => {
+  // 使用者手動修改原文後，重新切段並更新 Prompt
+  fullExtractedText = extractedText.value;
+  extractedSections = splitIntoSections(fullExtractedText);
+  refreshPrompt();
+});
+
+// 摺疊展開 Prompt
+document.getElementById('promptToggle').addEventListener('click', function(){
+  const body = document.getElementById('promptBody');
+  const open = body.classList.toggle('open');
+  this.textContent = (open ? '▾ 收合 Prompt 內容' : '▸ 展開查看完整 Prompt 內容');
+});
+
+// 複製 Prompt（離線可用）
+document.getElementById('copyPromptBtn').addEventListener('click', async () => {
+  refreshPrompt();
+  await navigator.clipboard.writeText(promptTextArea.value);
+  showToast('已複製完整 Prompt，可直接貼到 Claude 對話視窗');
+});
+
+// 直接呼叫 Claude
+document.getElementById('callApiBtn').addEventListener('click', async () => {
+  refreshPrompt();
+  const btn = document.getElementById('callApiBtn');
+  const icon = document.getElementById('callApiIcon');
+  btn.disabled = true;
+  icon.outerHTML = '<span class="spinner" id="callApiIcon"></span>';
+  apiStatus.innerHTML = '';
+
+  try{
+    const result = await callClaude(promptTextArea.value);
+    resultEditor.textContent = result;
+    apiStatus.innerHTML = '<div class="alert alert-success">分析完成，結果已顯示於下方，請人工複核後再使用。</div>';
+    showToast('分析完成');
+  } catch(err){
+    apiStatus.innerHTML =
+      '<div class="alert alert-danger">呼叫失敗：' + err.message +
+      '。若此檔案是「下載後用瀏覽器開啟」，這是預期中的結果（瀏覽器安全機制不允許本機檔案直接呼叫 Anthropic API，與網路連線無關）。' +
+      '請改用「複製完整 Prompt」，貼到 Claude 對話視窗手動產生結果。</div>';
+  } finally {
+    btn.disabled = false;
+    document.getElementById('callApiIcon').outerHTML = '<span id="callApiIcon">🤖</span>';
+  }
+});
+
+// 複製結果
+document.getElementById('copyResultBtn').addEventListener('click', async () => {
+  await navigator.clipboard.writeText(resultEditor.innerText);
+  showToast('已複製結果');
+});
+
+// 清空結果
+document.getElementById('clearResultBtn').addEventListener('click', () => {
+  resultEditor.textContent = '';
+  showToast('已清空');
+});
+
+// 下載 Word（以 Word 可識別的 HTML 包裝，離線可用，不需任何函式庫）
+document.getElementById('downloadWordBtn').addEventListener('click', () => {
+  const bodyHtml = resultEditor.innerHTML || '<p>（無內容）</p>';
+  const header =
+    "<html xmlns:o='urn:schemas-microsoft-com:office:office' " +
+    "xmlns:w='urn:schemas-microsoft-com:office:word' " +
+    "xmlns='http://www.w3.org/TR/REC-html40'>" +
+    "<head><meta charset='utf-8'><title>CEO財報說明</title></head><body>";
+  const footer = "</body></html>";
+  const sourceHtml = header + bodyHtml + footer;
+
+  const blob = new Blob(['\ufeff', sourceHtml], { type: 'application/msword' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const today = new Date();
+  const dateStr = today.getFullYear() + String(today.getMonth()+1).padStart(2,'0') + String(today.getDate()).padStart(2,'0');
+  a.href = url;
+  a.download = 'CEO財報說明_' + dateStr + '.doc';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast('已下載 Word 檔');
+});
+</script>
+</body>
+</html>
